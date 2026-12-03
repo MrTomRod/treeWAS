@@ -127,7 +127,7 @@ subsequent.test <- function(snps.reconstruction,
   }else{
     ## CATEGORICAL SCORE 3 (Phi):
     score3 <- suppressWarnings(sqrt(sapply(c(1:ncol(Sx)), function(e)
-      chisq.test(x=Px, y=Sx[,e], correct=F)$statistic)/length(Px)))
+      .chisq.stat(x=Px, y=Sx[,e]))/length(Px)))
   }
 
   # score3 <- abs(score3)

@@ -935,3 +935,16 @@ selectBiallelicSNP <- function(x, DNA=TRUE){
     return(FALSE)
   }
 } # end getFixed
+
+
+#################
+## .chisq.stat ##
+#################
+## Chi-squared statistic of the contingency table of x and y (no continuity correction), as used by the
+## categorical scores. chisq.test() stops with an error if x or y has fewer than 2 levels (e.g. a
+## monomorphic locus), which aborted the whole analysis; there is no association then: statistic 0.
+.chisq.stat <- function(x, y){
+  ok <- !is.na(x) & !is.na(y)
+  if(length(unique(x[ok])) < 2 || length(unique(y[ok])) < 2) return(0)
+  chisq.test(x=x, y=y, correct=FALSE)$statistic
+}

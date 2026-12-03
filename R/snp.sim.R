@@ -77,8 +77,11 @@ snp.sim <- function(n.snps = 10000,
   ############################
   ## Get sequence from lowest ("root", Nterm+1) to highest ancestral node:
   ix <- c(min(tree$edge[,1]):max(tree$edge[,1]))
-  ## Get for loop index of rows in tree$edge[,1], in pairs (if binary tree), from lowest to highest:
-  x <- as.vector(unlist(sapply(c(1:length(ix)), function(e) which(tree$edge[,1] == ix[e]))))
+  ## Get for loop index of rows in tree$edge[,1] (the edges, in an order in which each edge
+  ## comes AFTER the edge leading to its parent node: root to tips).
+  ## NB: sorting the edges by parent id (lowest to highest) is only such an order if parent ids are
+  ## smaller than child ids, which is not the case for all trees (e.g. after phangorn::midpoint()).
+  x <- .edge.order.topdown(tree$edge)
   ####################################################################
 
 
@@ -1197,3 +1200,23 @@ snp.sim <- function(n.snps = 10000,
 #   return(locus)
 #
 # } # end .get.locus.char
+
+
+## Edge rows of `edge` in a valid root-to-tips order: the edges of a node are visited once the edge leading
+## to the node has been visited (nodes released lowest id first; rows of a node in matrix order).
+## Identical to ordering the rows by parent id whenever every parent id is smaller than its children's.
+.edge.order.topdown <- function(edge){
+  tips <- setdiff(edge[,2], edge[,1])
+  avail <- setdiff(edge[,1], edge[,2]) # the root
+  out <- integer(0)
+  while(length(avail) > 0){
+    v <- min(avail)
+    avail <- avail[avail != v]
+    rows <- which(edge[,1] == v)
+    out <- c(out, rows)
+    kids <- edge[rows, 2]
+    avail <- c(avail, kids[!kids %in% tips])
+  }
+  out
+}
+

@@ -1908,9 +1908,11 @@ treeWAS <- function(snps,
     if(any(is.na(snps))){
       ss.nr <- nrow(snps.sim)
       ## Get NA row indices for each column; add column multiplier to get matrix index:
-      NA.tab <- sapply(c(1:ncol(snps)), function(e) which(is.na(snps[,e])))
+      ## (lapply, not sapply: sapply() simplifies to a matrix when every locus has the same
+      ## number k > 1 of NAs, and the flat indexing below then gave a wrong NA pattern)
+      NA.tab <- lapply(c(1:ncol(snps)), function(e) which(is.na(snps[,e])))
       NA.tab <- rep(NA.tab, ceiling(ncol(snps.sim)/ncol(snps)))[1:ncol(snps.sim)]
-      col.inds <- sapply(c(1:length(NA.tab)), function(e) NA.tab[[e]]+((e-1)*ss.nr))
+      col.inds <- lapply(c(1:length(NA.tab)), function(e) NA.tab[[e]]+((e-1)*ss.nr))
       snps.sim[unlist(col.inds)] <- NA
     }
     ### ###  ### ###  ### ###  ### ###  ### ###  ### ###### ###  ### ###  ### ##

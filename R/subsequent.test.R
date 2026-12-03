@@ -109,8 +109,8 @@ subsequent.test <- function(snps.reconstruction,
       ## Get snps, phen values for ancestral & descendant nodes:
       Pa <- phen.rec[edges[,1]]
       Pd <- phen.rec[edges[,2]]
-      Sa <- snps.rec[edges[,1], ]
-      Sd <- snps.rec[edges[,2], ]
+      Sa <- snps.rec[edges[,1], , drop=FALSE]
+      Sd <- snps.rec[edges[,2], , drop=FALSE]
       bl <- tree$edge.length
 
       ## ORIGINAL INTEGRAL-BASED SCORE3 (without edge length):

@@ -2529,28 +2529,24 @@ treeWAS <- function(snps,
             pr <- as.numeric(as.factor(as.character(pr)))-1
           }
 
+          ## terminal test: the individuals of the pair; the other tests use all nodes
           r.toKeep <- which(!is.na(ph))
-          r.toKeep.rec <- which(!is.na(pr))
 
           CORR.DAT <- CORR.SIM <- sig.list <- SIG.LIST[[p]] <- PW.DF[[p]] <- list()
           ## FOR (t) LOOP:
           for(t in 1:length(TEST)){
 
-            if(TEST[[t]] == "simultaneous"){
-              r.toKeep <- c(1:length(ph))
-              r.toKeep.rec <- c(1:length(pr))
-              }
-
-            assoc.scores <- get.assoc.scores(snps = snps[r.toKeep, snps.sig, drop=FALSE],
-                                             snps.sim = snps.sim[r.toKeep, , drop=FALSE],
-                                             phen = ph[r.toKeep],
+            rows <- if(TEST[[t]] == "terminal") r.toKeep else c(1:length(ph))
+            assoc.scores <- get.assoc.scores(snps = snps[rows, snps.sig, drop=FALSE],
+                                             snps.sim = snps.sim[rows, , drop=FALSE],
+                                             phen = ph[rows],
                                              tree = tree,
                                              test = TEST[[t]],
                                              correct.prop = TRUE,
                                              categorical = FALSE,
-                                             snps.reconstruction = snps.rec[r.toKeep.rec, snps.sig, drop=FALSE],
-                                             snps.sim.reconstruction = snps.sim.rec[r.toKeep.rec, , drop=FALSE],
-                                             phen.reconstruction = pr[r.toKeep.rec],
+                                             snps.reconstruction = snps.rec[, snps.sig, drop=FALSE],
+                                             snps.sim.reconstruction = snps.sim.rec,
+                                             phen.reconstruction = pr,
                                              unique.cols = TRUE)
 
             CORR.DAT[[t]] <- assoc.scores$corr.dat
@@ -2621,6 +2617,7 @@ treeWAS <- function(snps,
           pw.df <- do.call(cbind, PW.DF[[p]])
 
           ## Get G0P1 table for this phen.pair:
+          ## counts (genotype, phenotype level) over the individuals of the pair
           snps.toKeep <- snps[r.toKeep, snps.sig, drop=FALSE]
           cn <- paste(c("G0P","G1P"), rep(sort(unique(phen[r.toKeep])), each=2), sep="")
           tb <- matrix(sapply(c(1:ncol(snps.toKeep)),

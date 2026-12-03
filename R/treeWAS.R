@@ -1170,6 +1170,11 @@ treeWAS <- function(snps,
   }
 
 
+  ## The phenotype as given (labels), restricted to the retained individuals and ALIGNED with the rows of
+  ## snps (= tree tips), with the factor levels of the input: used for the contingency tables of
+  ## categorical phenotypes. (phen.input itself is in the input order, which is not the order of snps.)
+  phen.cat <- factor(phen.input[match(rownames(snps), names(phen.input))], levels = levels(as.factor(phen.input)))
+
   ####################################################################
   ############################################################
   ## CHECK TREE: (set NEGATIVE branch lengths to zero (??)) ##
@@ -2371,19 +2376,13 @@ treeWAS <- function(snps,
           if(!is.null(phen.type)){
             if(phen.type == "categorical"){
               phen.output <- phen
-              phen <- phen.input
-              if(length(toKeep) == 1){
-                tb <- t(table(phen, snps.toKeep))
-                cn <- paste(c("G0P","G1P"), rep(colnames(tb), each=2), sep="")
-                tb <- t(as.matrix(as.vector(unlist(tb))))
-                colnames(tb) <- cn
-              }else{
-                tb <- t(table(phen, snps.toKeep[,1]))
-                cn <- paste(c("G0P","G1P"), rep(colnames(tb), each=2), sep="")
-                tb <- t(sapply(c(1:ncol(snps.toKeep)),
-                               function(e) as.vector(unlist(t(table(phen, snps.toKeep[,e]))))))
-                colnames(tb) <- cn
-              }
+              phen <- phen.cat
+              ## counts of (genotype, phenotype level) for every significant locus; always all 2*k columns
+              snps.tk <- snps[, toKeep, drop=FALSE]
+              cn <- paste(c("G0P","G1P"), rep(levels(phen.cat), each=2), sep="")
+              tb <- matrix(sapply(c(1:ncol(snps.tk)), function(e) .gp.counts(phen.cat, snps.tk[,e])),
+                           nrow=ncol(snps.tk), byrow=TRUE)
+              colnames(tb) <- cn
               ## return df with k*2 extra columns
               df <- data.frame(sig.snps,
                                sig.p.vals,
@@ -2477,26 +2476,19 @@ treeWAS <- function(snps,
   ## *Score 1 (phi), Score 2 (by phen pair), Score 3 (phi), chi-squared p-values.
   if(!is.null(phen.type)){
     if(phen.type == "categorical"){
-      snps.sig <- sort(as.numeric(RES[[1]]$treeWAS.combined))
+      ## The loci to analyse: the significant loci, by their position in snps (the locus NAMES are
+      ## not necessarily numbers, and numbers would not necessarily be the column positions)
+      snps.sig <- sort(match(RES[[1]]$treeWAS.combined, colnames(snps)))
 
+      ## the phenotype labels of the individuals (aligned with snps) and of the nodes of the tree
       phen.output <- phen
-      phen <- phen.input
-      ## ensure phen.rec levels match input levels:
-      if(!all(unique(phen.rec[!is.na(phen.rec)]) %in% unique(phen[!is.na(phen)]))){
-        pr <- phen.rec
-        pn <- as.numeric(as.factor(phen))
-        prn <- as.numeric(as.factor(phen.rec))
-        levs <- unique(pn[!is.na(pn)])
-        if(all(unique(prn[!is.na(prn)]) %in% levs)){
-          for(l in 1:length(levs)){
-            lev.c <- as.character(phen[which(pn == levs[l])[1]])
-            prn[which(prn == levs[l])] <- lev.c
-          }
-          pr <- prn
-          names(pr) <- names(phen.rec)
-          phen.rec <- pr
-        }
-        #
+      phen <- as.character(phen.cat)
+      if(!is.null(phen.rec)){
+        ## (phen.rec is numeric, coded like phen.curr)
+        num <- as.character(phen.curr)
+        lab.of <- phen[!duplicated(num)]
+        names(lab.of) <- num[!duplicated(num)]
+        phen.rec <- stats::setNames(unname(lab.of[as.character(phen.rec)]), names(phen.rec))
       }
 
       ###################################
@@ -2507,7 +2499,9 @@ treeWAS <- function(snps,
         print(paste("Running pairwise tests @", Sys.time()))
 
         ## Get phen pairs:
-        pairs <- t(combn(unique(phen.rec[!is.na(phen.rec)]), m=2))
+        ## (every level occurs at the tips, which come first in phen.rec: same pairs as from phen.rec, but
+        ## no reconstruction is needed when only the terminal test is run)
+        pairs <- t(combn(unique(phen[!is.na(phen)]), m=2))
 
         ## Print plots in grid?
         if(!is.null(plot.null.dist.pairs)){
@@ -2527,9 +2521,13 @@ treeWAS <- function(snps,
           ph[which(!ph %in% pairs[p,])] <- NA
           ph <- as.numeric(as.factor(as.character(ph)))-1
 
-          pr <- phen.rec
-          pr[which(!pr %in% pairs[p,])] <- NA
-          pr <- as.numeric(as.factor(as.character(pr)))-1
+          ## (the node phenotypes are only needed by the simultaneous and subsequent tests)
+          pr <- NULL
+          if(!is.null(phen.rec)){
+            pr <- phen.rec
+            pr[which(!pr %in% pairs[p,])] <- NA
+            pr <- as.numeric(as.factor(as.character(pr)))-1
+          }
 
           r.toKeep <- which(!is.na(ph))
           r.toKeep.rec <- which(!is.na(pr))
@@ -2543,15 +2541,15 @@ treeWAS <- function(snps,
               r.toKeep.rec <- c(1:length(pr))
               }
 
-            assoc.scores <- get.assoc.scores(snps = snps[r.toKeep, snps.sig],
-                                             snps.sim = snps.sim[r.toKeep, ],
+            assoc.scores <- get.assoc.scores(snps = snps[r.toKeep, snps.sig, drop=FALSE],
+                                             snps.sim = snps.sim[r.toKeep, , drop=FALSE],
                                              phen = ph[r.toKeep],
                                              tree = tree,
                                              test = TEST[[t]],
                                              correct.prop = TRUE,
                                              categorical = FALSE,
-                                             snps.reconstruction = snps.rec[r.toKeep.rec, snps.sig],
-                                             snps.sim.reconstruction = snps.sim.rec[r.toKeep.rec, ],
+                                             snps.reconstruction = snps.rec[r.toKeep.rec, snps.sig, drop=FALSE],
+                                             snps.sim.reconstruction = snps.sim.rec[r.toKeep.rec, , drop=FALSE],
                                              phen.reconstruction = pr[r.toKeep.rec],
                                              unique.cols = TRUE)
 
@@ -2614,7 +2612,7 @@ treeWAS <- function(snps,
           ## get counts of n.pw.tests sig per snps.sig for phen.pair p:
           pw.sig.snps <- as.vector(unlist(sapply(c(1:length(TEST)), function(e) sig.list[[e]]$sig.snps.names)))
           if(length(pw.sig.snps) > 0){
-            pw.sig <- as.vector(table(factor(pw.sig.snps, levels=as.character(snps.sig))))
+            pw.sig <- as.vector(table(factor(pw.sig.snps, levels=colnames(snps)[snps.sig])))
           }else{
             pw.sig <- rep(0, length(snps.sig))
           }
@@ -2623,19 +2621,12 @@ treeWAS <- function(snps,
           pw.df <- do.call(cbind, PW.DF[[p]])
 
           ## Get G0P1 table for this phen.pair:
-          snps.toKeep <- snps[r.toKeep, snps.sig]
-          if(length(snps.sig) == 1){
-            tb <- t(table(phen[r.toKeep], snps.toKeep))
-            cn <- paste(c("G0P","G1P"), rep(colnames(tb), each=2), sep="")
-            tb <- t(as.matrix(as.vector(unlist(tb))))
-            colnames(tb) <- cn
-          }else{
-            tb <- t(table(phen[r.toKeep], snps.toKeep[,1]))
-            cn <- paste(c("G0P","G1P"), rep(colnames(tb), each=2), sep="")
-            tb <- t(sapply(c(1:ncol(snps.toKeep)),
-                           function(e) as.vector(unlist(t(table(phen[r.toKeep], snps.toKeep[,e]))))))
-            colnames(tb) <- cn
-          }
+          snps.toKeep <- snps[r.toKeep, snps.sig, drop=FALSE]
+          cn <- paste(c("G0P","G1P"), rep(sort(unique(phen[r.toKeep])), each=2), sep="")
+          tb <- matrix(sapply(c(1:ncol(snps.toKeep)),
+                              function(e) .gp.counts(factor(phen[r.toKeep]), snps.toKeep[,e])),
+                       nrow=ncol(snps.toKeep), byrow=TRUE)
+          colnames(tb) <- cn
 
 
           res.pairs[[p]] <- cbind(data.frame("SNP.locus" = snps.sig,
@@ -2753,3 +2744,10 @@ treeWAS <- function(snps,
 
 
 ###
+
+
+## counts of the (genotype, phenotype level) combinations of a locus: for each level of `phen` first the
+## genotype 0 count, then the genotype 1 count (always both, also if a genotype does not occur).
+.gp.counts <- function(phen, g){
+  as.vector(t(table(phen, factor(as.numeric(g), levels=c(0,1)))))
+}

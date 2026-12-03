@@ -111,7 +111,9 @@ get.fitch.n.mts <- function(x, tree, snps=NULL){
 
   ## get parsimony score for all unique patterns in x
   ## NB: For phangorn::fitch, x data must be of class phyDat
-  fitch.unique <- phangorn::fitch(tree, x.phyDat, site="site")
+  ## phangorn::fitch resolves a non-binary tree with a RANDOM multi2di(): use the exact (Sankoff, unit costs)
+  ## score for such trees (identical to fitch for binary trees).
+  fitch.unique <- if(all(ape::is.binary(tree))) phangorn::fitch(tree, x.phyDat, site="site") else phangorn::sankoff(tree, x.phyDat, site="site")
   # table(fitch.unique)
 
   ## get score for all original sites

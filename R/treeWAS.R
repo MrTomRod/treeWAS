@@ -1223,13 +1223,15 @@ treeWAS <- function(snps,
     ## Convert phen to numeric:
     if(!is.numeric(phen)){
         if(Hmisc::all.is.numeric(phen)){
+          ## numeric phen: keep the values (transforming them, e.g. by rank, is the user's choice, see the vignette)
           phen <- as.numeric(as.character(phen))
         }else{
           phen.type <- "categorical"
           warning("phen has more than 2 levels but is not numeric.
              Setting phen.type to 'categorical'.")
+          ## non-numeric phen: the levels' numbers
+          phen <- as.numeric(as.factor(phen))
         }
-      phen <- as.numeric(as.factor(phen))
     }
 
     ## Set phen.rec.method: ##

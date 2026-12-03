@@ -107,7 +107,7 @@ simultaneous.test <- function(snps.reconstruction,
   if(categorical == FALSE){
     ## ORIGINAL SCORE 2:
     ## Get SNPs diffs: ##
-    snps.diffs <- snps.rec[edges[,1], ] - snps.rec[edges[,2], ]
+    snps.diffs <- snps.rec[edges[,1], , drop=FALSE] - snps.rec[edges[,2], , drop=FALSE]
     
     ## Get phen diffs: ##
     phen.diffs <- phen.rec[edges[,1]] - phen.rec[edges[,2]]
@@ -123,7 +123,7 @@ simultaneous.test <- function(snps.reconstruction,
     ## CATEGORICAL SCORE 2:
     
     ## Get SNPs diffs: ##
-    snps.diffs <- snps.rec[edges[,1], ] - snps.rec[edges[,2], ]
+    snps.diffs <- snps.rec[edges[,1], , drop=FALSE] - snps.rec[edges[,2], , drop=FALSE]
     
     pairs <- t(combn(unique(phen.rec[!is.na(phen.rec)]), m=2))
     S2 <- list()

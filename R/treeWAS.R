@@ -851,7 +851,7 @@ treeWAS <- function(snps,
       cat("Removing", length(toRemove), "missing individual(s); only NAs in row(s).\n", sep=" ")
       ## remove individuals from snps:
       snps.ini <- snps
-      snps <- snps[-which(rownames(snps) %in% toRemove), ]
+      snps <- snps[-which(rownames(snps) %in% toRemove), , drop=FALSE]
       ## remove individuals from phen:
       phen <- phen[-which(names(phen) %in% toRemove)]
     } # end row NA check 1
@@ -968,7 +968,7 @@ treeWAS <- function(snps,
     phen <- phen[-which(names(phen) %in% toRemove)]
     ## remove individuals from snps:
     snps.ini <- snps # need snps.ini below
-    snps <- snps[-which(rownames(snps) %in% toRemove), ]
+    snps <- snps[-which(rownames(snps) %in% toRemove), , drop=FALSE]
 
     ## remove individuals from tree:
     tree <- drop.tip(tree, tip = toRemove)
@@ -976,7 +976,7 @@ treeWAS <- function(snps,
     ## (+ snps.reconstruction)
     if(is.matrix(snps.reconstruction)){
       toKeep <- which(rownames(snps.reconstruction) %in% c(rownames(snps), tree$node.label))
-      snps.reconstruction <- snps.reconstruction[toKeep, ]
+      snps.reconstruction <- snps.reconstruction[toKeep, , drop=FALSE]
     }
   }
 
@@ -1059,7 +1059,7 @@ treeWAS <- function(snps,
     cat("Removing", length(toRemove), "missing individual(s); only NAs in row(s).\n", sep=" ")
     ## remove individuals from snps:
     snps.ini <- snps # need snps.ini below
-    snps <- snps[-which(rownames(snps) %in% toRemove), ]
+    snps <- snps[-which(rownames(snps) %in% toRemove), , drop=FALSE]
 
     ## remove individuals from phen:
     phen <- phen[-which(names(phen) %in% toRemove)]
@@ -1069,7 +1069,7 @@ treeWAS <- function(snps,
     ## (+ snps.reconstruction)
     if(is.matrix(snps.reconstruction)){
       toKeep <- which(rownames(snps.reconstruction) %in% c(rownames(snps), tree$node.label))
-      snps.reconstruction <- snps.reconstruction[toKeep, ]
+      snps.reconstruction <- snps.reconstruction[toKeep, , drop=FALSE]
     }
     rm(snps.ini)
   }
@@ -1094,11 +1094,11 @@ treeWAS <- function(snps,
   # toRemove <- c(toRemove, toRemove2)
 
   if(length(toRemove) > 0){
-    snps <- snps[, -which(colnames(snps) %in% toRemove)]
+    snps <- snps[, -which(colnames(snps) %in% toRemove), drop=FALSE]
 
     ## (+ snps.reconstruction)
     if(is.matrix(snps.reconstruction)){
-      snps.reconstruction <- snps.reconstruction[, -which(colnames(snps.reconstruction) %in% toRemove)]
+      snps.reconstruction <- snps.reconstruction[, -which(colnames(snps.reconstruction) %in% toRemove), drop=FALSE]
     }
     ## + update NA.tab:
     NA.tab <- NA.tab[-which(NA.tab == nrow(snps))]
@@ -1109,11 +1109,11 @@ treeWAS <- function(snps,
     ## What proportion of individuals w NAs is acceptable?
     toRemove <- colnames(snps)[which(NA.tab > floor(nrow(snps)*(3/4)))] # Remove columns w > 75% of NAs
     if(length(toRemove) > 0){
-      snps <- snps[, -which(colnames(snps) %in% toRemove)]
+      snps <- snps[, -which(colnames(snps) %in% toRemove), drop=FALSE]
 
       ## (+ snps.reconstruction)
       if(is.matrix(snps.reconstruction)){
-        snps.reconstruction <- snps.reconstruction[, -which(colnames(snps.reconstruction) %in% toRemove)]
+        snps.reconstruction <- snps.reconstruction[, -which(colnames(snps.reconstruction) %in% toRemove), drop=FALSE]
       }
     }
   }
@@ -1133,7 +1133,7 @@ treeWAS <- function(snps,
   ##########################################
   if(!identical(as.character(rownames(snps)), as.character(tree$tip.label))){
     ord <- match(tree$tip.label, rownames(snps))
-    snps <- snps[ord, ]
+    snps <- snps[ord, , drop=FALSE]
     ## check:
     if(!identical(as.character(rownames(snps)), as.character(tree$tip.label))){
       stop("Unable to rearrange snps such that rownames(snps) match content and order of tree$tip.label.
@@ -1147,7 +1147,7 @@ treeWAS <- function(snps,
     if(!is.null(rownames(snps.reconstruction))){
       if(!is.null(tree$node.label) && all(rownames(snps.reconstruction) %in% c(tree$tip.label, tree$node.label))){
         ord <- match(c(tree$tip.label, tree$node.label), rownames(snps.reconstruction))
-        snps.reconstruction <- snps.reconstruction[ord, ]
+        snps.reconstruction <- snps.reconstruction[ord, , drop=FALSE]
       }
       if(!identical(rownames(snps.reconstruction), c(tree$tip.label, tree$node.label))){
         warning("Unable to rearrange snps.reconstruction such that rownames(snps.reconstruction)
@@ -1735,10 +1735,10 @@ treeWAS <- function(snps,
     ## get SNPS, SNPS.REC, N.SNPS.SIM ##
     fac <- n.snps.sim/ncol(snps)
     for(i in 1:length(CHUNKS)){
-      SNPS[[i]] <- snps[, CHUNKS[[i]]]
+      SNPS[[i]] <- snps[, CHUNKS[[i]], drop=FALSE]
       N.SNPS.SIM[[i]] <- ncol(SNPS[[i]])*fac
       if(length(snps.reconstruction) > 1){
-        SNPS.REC[[i]] <- snps.reconstruction[, CHUNKS[[i]]]
+        SNPS.REC[[i]] <- snps.reconstruction[, CHUNKS[[i]], drop=FALSE]
       }else{
         SNPS.REC[[i]] <- snps.reconstruction
       }
@@ -2070,11 +2070,11 @@ treeWAS <- function(snps,
     ## EXPAND DATA BEFORE STORING FOR THIS CHUNK:
     snps.sim <- snps.sim.complete
     if(!is.null(snps.rec)){
-      snps.rec <- snps.rec[,snps.rec.index]
+      snps.rec <- snps.rec[,snps.rec.index, drop=FALSE]
       colnames(snps.rec) <- colnames(snps.complete)
     }
     if(!is.null(snps.sim.rec)){
-      snps.sim.rec <- snps.sim.rec[,snps.sim.index]
+      snps.sim.rec <- snps.sim.rec[,snps.sim.index, drop=FALSE]
       colnames(snps.sim.rec) <- colnames(snps.sim.complete)
     }
 

@@ -93,7 +93,7 @@ asr <- function(var,
 
     if(all(rownames(snps) %in% tree$tip.label)){
       ord <- match(tree$tip.label, rownames(snps))
-      snps <- snps[ord, ]
+      snps <- snps[ord, , drop=FALSE]
     }else{
       warning("Unable to rearrange var such that rownames(var)
                match tree$tip.label. Order may be incorrect.")
@@ -281,7 +281,7 @@ asr <- function(var,
 
               ## Bind list into matrix:
               snps.rec <- do.call(rbind, rec[ord])
-              # snps.rec <- t(snps.rec[, seq(2, ncol(snps.rec), length(snps.levels))]) # only for return="prob"
+              # snps.rec <- t(snps.rec[, seq(2, ncol(snps.rec), length(snps.levels)), drop=FALSE]) # only for return="prob"
 
             }else{
               ## If each ind of the snps.rec list is just a vector with values in snps.levels...
@@ -342,7 +342,7 @@ asr <- function(var,
         colnames(snps.rec) <- c(1:length(snps.phyDat[[1]]))
         ## get reconstruction for all pre-phyDat sites
         if(ncol(snps) != ncol(snps.rec)){
-          snps.rec.complete <- snps.rec[, index.phyDat]
+          snps.rec.complete <- snps.rec[, index.phyDat, drop=FALSE]
           rownames(snps.rec.complete) <- rownames(snps.rec)
           colnames(snps.rec.complete) <- 1:ncol(snps.rec.complete)
           snps.rec <- snps.rec.complete
@@ -369,7 +369,7 @@ asr <- function(var,
     if(all.unique == TRUE){
       var.rec <- snps.rec
     }else{
-      var.rec <- snps.rec[, index]
+      var.rec <- snps.rec[, index, drop=FALSE]
       rownames(var.rec) <- rownames(snps.rec)
     }
     if(ncol(var.rec) == ncol(snps.ori)){
@@ -752,7 +752,7 @@ get.ancestral.pars <- function(var, tree, unique.cols = FALSE){
       }
 
       snps.rec <- do.call(cbind, rec[ord])
-      snps.rec <- t(snps.rec[, seq(2, ncol(snps.rec), length(snps.levels))])
+      snps.rec <- t(snps.rec[, seq(2, ncol(snps.rec), length(snps.levels)), drop=FALSE])
 
       ## Convert to logical only if this loses no information, i.e. only if the
       ## reconstruction is hard (0/1/NA): as.logical() would turn every fractional
@@ -813,7 +813,7 @@ get.ancestral.pars <- function(var, tree, unique.cols = FALSE){
     ## Handle index.phyDat! ##
     ## get reconstruction for all pre-phyDat sites
     if(ncol(snps) != ncol(snps.rec)){
-      snps.rec.complete <- snps.rec[, index.phyDat]
+      snps.rec.complete <- snps.rec[, index.phyDat, drop=FALSE]
       rownames(snps.rec.complete) <- rownames(snps.rec)
       colnames(snps.rec.complete) <- 1:ncol(snps.rec.complete)
       snps.rec <- snps.rec.complete
@@ -828,7 +828,7 @@ get.ancestral.pars <- function(var, tree, unique.cols = FALSE){
     if(all.unique == TRUE){
       snps.rec.complete <- snps.rec
     }else{
-      snps.rec.complete <- snps.rec[, index]
+      snps.rec.complete <- snps.rec[, index, drop=FALSE]
       rownames(snps.rec.complete) <- rownames(snps.rec)
       colnames(snps.rec.complete) <- colnames(snps.ori)
     }

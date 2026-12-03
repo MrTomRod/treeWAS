@@ -109,7 +109,7 @@ terminal.test <- function(snps,
   }else{
     ## CATEGORICAL SCORE 1 (Phi):
     score1 <- suppressWarnings(sqrt(sapply(c(1:ncol(Sd)), function(e)
-      chisq.test(x=Pd, y=Sd[,e], correct=F)$statistic)/length(Pd)))
+      .chisq.stat(x=Pd, y=Sd[,e]))/length(Pd)))
   }
 
   # score1 <- abs(score1)

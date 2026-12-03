@@ -358,6 +358,11 @@ get.sig.snps <- function(corr.dat,
 
   n.tests <- length(test)
 
+  ## NA/NaN null scores (e.g. correct.prop = TRUE with a monomorphic simulated locus) cannot be ranked
+  ## (quantile() and density() stop): leave them out of the null distribution.
+  corr.sim.all <- corr.sim
+  corr.sim <- corr.sim[!is.na(corr.sim)]
+
   ############################
   ## HANDLE P.VALUE OPTIONS ##
   ############################
@@ -463,7 +468,7 @@ get.sig.snps <- function(corr.dat,
   #################
 
   out <- list(corr.dat,
-               corr.sim,
+               corr.sim.all,
                p.vals,
                thresh,
                sig.snps.names,

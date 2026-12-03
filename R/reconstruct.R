@@ -322,8 +322,9 @@ asr <- function(var,
         r.noms <- rownames(snps.rec)
         c.noms <- colnames(snps.rec)
         if(is.logical(snps.ori)){
-          snps.rec <- matrix(as.numeric(as.factor(snps.rec))-1, nrow=nrow(snps.rec), ncol=ncol(snps.rec))
-          snps.rec <- matrix(as.logical(snps.rec), nrow=nrow(snps.rec), ncol=ncol(snps.rec)) ## logical
+          ## (as.factor() would code the lowest observed state as 0, so a matrix in
+          ## which state 1 is the only one reconstructed became all FALSE.)
+          snps.rec <- matrix(as.logical(snps.levels[snps.rec]), nrow=nrow(snps.rec), ncol=ncol(snps.rec)) ## logical
         }else{
           ## replace level #s w levels:
           # snps.rec <- matrix(attr(rec, "levels")[snps.rec], nrow=nrow(snps.rec), ncol=ncol(snps.rec))
@@ -738,11 +739,26 @@ get.ancestral.pars <- function(var, tree, unique.cols = FALSE){
         } # end for loop
       }
 
+      ## Value of a node = weight of state 1 among the NON-MISSING states of its
+      ## (normalised) ACCTRAN state set, i.e. p1 / (p0 + p1). Without this, a set
+      ## such as {1, NA} gave 1/2 but {0, NA} gave 0 (NA is a third state, so the
+      ## raw column 2 is not comparable between the two cases).
+      ## (Nodes whose set is exactly {NA} are already NA from the loop above;
+      ## without NAs p0 + p1 = 1 and nothing changes; tips stay as observed.)
+      for(i in 1:length(rec)){
+        foo <- rec[[i]]
+        foo[,2] <- foo[,2] / (foo[,1] + foo[,2])
+        rec[[i]] <- foo
+      }
+
       snps.rec <- do.call(cbind, rec[ord])
       snps.rec <- t(snps.rec[, seq(2, ncol(snps.rec), length(snps.levels))])
 
-      ## Convert to logical (but only for binary snps that were originally logical):
-      if(is.logical(snps)){
+      ## Convert to logical only if this loses no information, i.e. only if the
+      ## reconstruction is hard (0/1/NA): as.logical() would turn every fractional
+      ## (ambiguous) value into TRUE, and make logical input (e.g. the simulated
+      ## snps) behave differently from numeric input (the real snps).
+      if(is.logical(snps) && all(snps.rec %in% c(0, 1, NA))){
         r.noms <- rownames(snps.rec)
         c.noms <- colnames(snps.rec)
         snps.rec <- matrix(as.logical(snps.rec), nrow=nrow(snps.rec), ncol=ncol(snps.rec)) ## logical
